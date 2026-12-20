@@ -2,6 +2,7 @@
 // (GOW1: src/gow1/boot/legal_screen.cpp, one screen found at start-up). GOW2 reads them from its R_LglScA level:
 // N_SCREENS screens, each with DELAY_ij (vertical blanks), GFX_SCREEN_ij and PAL_SCREEN_ij. Every slot finds the
 // same texture name, and the frame always draws slot 0; the screen index only advances with the blank count.
+#include <cstdio>
 #include "gow1/assets/asset_handle.h"
 #include "gow1/assets/asset_manager.h"
 #include "gow1/core/ps2clock.h"
@@ -58,7 +59,7 @@ struct ScreenQuad {
 // @gow2 000b36a0  one loading frame: legal screen slot 0, full screen on black (gfx and pal are not used)
 void legal_frame_draw(s32 /*gfx*/, s32 /*pal*/) {
     LegalScreens& s = S();
-    if (u32(s.hidden)) return;
+    if (u32(s.hidden) || !s.screens[0].entry) return;
     render::draw_context_begin_frame(render::g_draw_context);
     const u32 t = u32(ps2clock::cycles() >> 9);
     auto& clock = ps2clock::g_clock;
@@ -108,23 +109,32 @@ void legal_screens_take(u8* level) {
     LegalScreens& s = S();
     u32 found;
     g_00543694 = 0;
-    s.count = engine::level_find_s(level, "N_SCREENS", &found);
+    s.count = level ? engine::level_find_s(level, "N_SCREENS", &found) : 0;
+    if (s32(s.count) > 4) s.count = 4;
+    if (s32(s.count) < 0) s.count = 0;
     if (s32(s.count) > 0) {
         char delay[] = "DELAY_99";
         char gfx[] = "GFX_SCREEN_99";
         char pal[] = "PAL_SCREEN_99";
         for (s32 i = 0; s32(s.count) > i; ++i) {
             assets::PackageLoader* loader = assets::g_package_loader.get();
+            if (!loader) { s.count = i; break; }
             game::StdString name;
             game::construct(&name, "$/CP2/Legal_Screen/****/legalscreen720.ctxr");
             assets::AssetHandle tmp;
             loader->vt->find(&tmp, loader, &name);
+            if (!tmp.entry) {
+                std::fprintf(stderr, "[region] Legal screen texture missing; skipping remaining screens\n");
+                game::destruct(&name);
+                s.count = i;
+                break;
+            }
             assets::AssetHandle& dst = s.screens[i];
             if (dst.locked) {
                 assets::entry_unlock(dst.entry.get());
                 dst.locked = 0;
             }
-            if (assets::entry_release(dst.entry.get()) == 0) {
+            if (dst.entry && assets::entry_release(dst.entry.get()) == 0) {
                 if (assets::AssetEntry* e = dst.entry.get()) {
                     assets::entry_destruct(e);
                     mem::free_checked(e);
@@ -166,6 +176,7 @@ void legal_screens_take(u8* level) {
 void legal_screens_frame() {
     LegalScreens& s = S();
     const s32 n = s.count;
+    if (n <= 0 || !s.screens[0].entry) return;
     s32 cur = g_00543698;
     if (n > 0) {
         s32 sum = 0, i = 0;

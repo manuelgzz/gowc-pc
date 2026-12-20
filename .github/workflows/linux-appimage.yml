@@ -7,6 +7,7 @@ on:
     branches:
       - main
       - master
+      - linux-multiregion
     paths:
       - 'launcher/**'
       - 'res/**'

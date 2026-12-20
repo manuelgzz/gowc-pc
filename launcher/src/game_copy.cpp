@@ -661,6 +661,8 @@ ValidationResult check_iso_location(const GameCopyLocation& loc, int adopted_fd 
     }
     res.is_expected_region = res.title_id.empty() || res.title_id == kExpectedTitleId;
 
+    const bool psarc_fallback = !res.is_expected_region;
+    if (!psarc_fallback) {
     const IsoEntry* gtf = iso.find_sv("PS3_GAME/USRDIR/data/gow_i1080.gtf");
     if (!iso.last_error().empty()) {
         res.ok = false;
@@ -693,6 +695,8 @@ ValidationResult check_iso_location(const GameCopyLocation& loc, int adopted_fd 
         return res;
     }
 
+    }
+
     const IsoEntry* gow1 = iso.find_sv("PS3_GAME/USRDIR/GOW1");
     if (!gow1 || !gow1->is_dir) {
         res.ok = false;
@@ -719,6 +723,18 @@ ValidationResult check_iso_location(const GameCopyLocation& loc, int adopted_fd 
         res.problem = "It is missing PS3_GAME/USRDIR/GOW2/exec/gow2.psarc, the game's data archive (6 to 7 GB). "
                       "The copy is not complete: copy that file over again from your dump.";
         return res;
+    }
+    if (psarc_fallback) {
+        for (const char* path : {"PS3_GAME/USRDIR/GOW1/exec/gow1.psarc", "PS3_GAME/USRDIR/GOW2/exec/gow2.psarc"}) {
+            const IsoEntry* entry = iso.find_sv(path);
+            uint8_t header[12] = {};
+            if (!entry || entry->is_dir || iso.read_into(*entry, header, sizeof(header), 0) != sizeof(header) ||
+                header[0] != 'P' || header[1] != 'S' || header[2] != 'A' || header[3] != 'R') {
+                res.ok = false;
+                res.problem = std::string("Invalid or encrypted PSARC: ") + path;
+                return res;
+            }
+        }
     }
     if (!iso.last_error().empty()) {
         res.ok = false;

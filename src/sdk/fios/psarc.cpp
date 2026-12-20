@@ -398,12 +398,12 @@ Found find(dearchiver* d, const char* path) {
         const auto ends = [&](const std::string& suffix) {
             return lower.size() >= suffix.size() && lower.compare(lower.size() - suffix.size(), suffix.size(), suffix) == 0;
         };
-        if (ends("/r_perm.wad_ps3") || ends("/r_shell.wad_ps3") || ends("/r_permu.wad_ps3") || ends("/r_perme.wad_ps3") || ends("/r_shelle.wad_ps3")) {
-            for (char lang : {'u', 'e'}) {
+        if (ends("/r_perm.wad_ps3") || ends("/r_shell.wad_ps3") || ends("/r_perma.wad_ps3") || ends("/r_permu.wad_ps3") || ends("/r_perme.wad_ps3") || ends("/r_shelle.wad_ps3")) {
+            for (char lang : {'e', 'u'}) {
                 std::string alias = name;
                 const auto pos = alias.size() - std::strlen(".wad_ps3");
                 const char letter = (a.flags & kArchiveIgnoreCase) ? char(std::toupper(u8(lang))) : lang;
-                if (ends("/r_permu.wad_ps3") || ends("/r_perme.wad_ps3") || ends("/r_shelle.wad_ps3"))
+                if (ends("/r_perma.wad_ps3") || ends("/r_permu.wad_ps3") || ends("/r_perme.wad_ps3") || ends("/r_shelle.wad_ps3"))
                     alias[pos - 1] = letter;
                 else alias.insert(pos, 1, letter);
                 md5(alias.data(), u32(alias.size()), h);

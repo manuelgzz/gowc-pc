@@ -395,13 +395,17 @@ Found find(dearchiver* d, const char* path) {
         // Preserve exact matches above, and only try aliases present in this archive.
         std::string lower = name;
         for (char& c : lower) c = char(std::tolower(u8(c)));
-        const std::string suffix = "r_perm.wad_ps3";
-        if (lower.size() >= suffix.size() &&
-            lower.compare(lower.size() - suffix.size(), suffix.size(), suffix) == 0) {
+        const auto ends = [&](const std::string& suffix) {
+            return lower.size() >= suffix.size() && lower.compare(lower.size() - suffix.size(), suffix.size(), suffix) == 0;
+        };
+        if (ends("/r_perm.wad_ps3") || ends("/r_shell.wad_ps3") || ends("/r_permu.wad_ps3") || ends("/r_perme.wad_ps3") || ends("/r_shelle.wad_ps3")) {
             for (char lang : {'u', 'e'}) {
                 std::string alias = name;
-                alias.insert(alias.size() - std::strlen(".wad_ps3"), 1,
-                             (a.flags & kArchiveIgnoreCase) ? char(std::toupper(u8(lang))) : lang);
+                const auto pos = alias.size() - std::strlen(".wad_ps3");
+                const char letter = (a.flags & kArchiveIgnoreCase) ? char(std::toupper(u8(lang))) : lang;
+                if (ends("/r_permu.wad_ps3") || ends("/r_perme.wad_ps3") || ends("/r_shelle.wad_ps3"))
+                    alias[pos - 1] = letter;
+                else alias.insert(pos, 1, letter);
                 md5(alias.data(), u32(alias.size()), h);
                 auto match = a.by_md5.find(std::string(reinterpret_cast<const char*>(h), 16));
                 if (match != a.by_md5.end() && match->second != 0) {

@@ -391,6 +391,25 @@ Found find(dearchiver* d, const char* path) {
         md5(name.data(), u32(name.size()), h);
         auto f = a.by_md5.find(std::string(reinterpret_cast<const char*>(h), 16));
         if (f != a.by_md5.end() && f->second != 0) return {&a, f->second, false};
+        // European archives use language-suffixed permanent WADs.
+        // Preserve exact matches above, and only try aliases present in this archive.
+        std::string lower = name;
+        for (char& c : lower) c = char(std::tolower(u8(c)));
+        const std::string suffix = "r_perm.wad_ps3";
+        if (lower.size() >= suffix.size() &&
+            lower.compare(lower.size() - suffix.size(), suffix.size(), suffix) == 0) {
+            for (char lang : {'u', 'e'}) {
+                std::string alias = name;
+                alias.insert(alias.size() - std::strlen(".wad_ps3"), 1,
+                             (a.flags & kArchiveIgnoreCase) ? char(std::toupper(u8(lang))) : lang);
+                md5(alias.data(), u32(alias.size()), h);
+                auto match = a.by_md5.find(std::string(reinterpret_cast<const char*>(h), 16));
+                if (match != a.by_md5.end() && match->second != 0) {
+                    debug_print("fios: regional WAD alias %s -> %s\n", name.c_str(), alias.c_str());
+                    return {&a, match->second, false};
+                }
+            }
+        }
     }
     for (auto it = list.rbegin(); it != list.rend(); ++it) {
         Archive& a = **it;

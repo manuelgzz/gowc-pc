@@ -274,11 +274,15 @@ void level_system_init2() {
     ld.heap = g.levels_heap.get();
     engine::level_file_start2("R_LglScA", 0x10000210);
     engine::ObjClass* legal = ld.last_level.get();
-    {
+    if (legal) {
         engine::ObjClass* w = engine::world_class();
+        if (!w || !w->vt) {
+            std::fprintf(stderr, "[region] World unavailable after legal level load\n");
+            std::exit(1);
+        }
         w->vt->slot_44(w);
+        boot::legal_screens_take(reinterpret_cast<u8*>(legal));
     }
-    if (legal) boot::legal_screens_take(reinterpret_cast<u8*>(legal));
     else std::fprintf(stderr, "[region] Optional legal level R_LglScA unavailable\n");
     ld.heap = mem::g_root_heap.get();
 

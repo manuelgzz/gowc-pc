@@ -278,7 +278,8 @@ void level_system_init2() {
         engine::ObjClass* w = engine::world_class();
         w->vt->slot_44(w);
     }
-    boot::legal_screens_take(reinterpret_cast<u8*>(legal));
+    if (legal) boot::legal_screens_take(reinterpret_cast<u8*>(legal));
+    else std::fprintf(stderr, "[region] Optional legal level R_LglScA unavailable\n");
     ld.heap = mem::g_root_heap.get();
 
     // the permanent level, the legal screens shown while it loads
@@ -287,13 +288,15 @@ void level_system_init2() {
         engine::sound_banks_service2();
         boot::legal_screens_frame();
     }
-    level_unload(legal);
+    if (legal) level_unload(legal);
     g.perm = ld.last_level.get();
+    if (!g.perm) { std::fprintf(stderr, "[region] Required permanent WAD unavailable: %s\n", perm_level_name()); std::exit(1); }
     level_activate(g.perm.get());
     level_materials_ready();
 
     // the global object
     auto* glob = static_cast<u8*>(engine::find_named2("GBL_Global", nullptr));
+    if (!glob) { std::fprintf(stderr, "[region] Required GBL_Global missing\n"); std::exit(1); }
     g_00576790 = addr_of(glob);
     be<f32> colors[6 * 4];
     be<f32> values[6];

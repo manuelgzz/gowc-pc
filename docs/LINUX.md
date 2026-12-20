@@ -51,6 +51,15 @@ Steam and ProtonPlus are **not required** to play on Linux. Release AppImages bu
 
 ---
 
+### Experimental support for non-US disc IDs (fork)
+
+This fork does not reject a copy solely because its `PARAM.SFO` contains a
+`TITLE_ID` other than `BCUS98229`. The launcher reports the detected ID
+and displays a non-blocking compatibility warning. It still validates the
+required God of War Collection archives and the decrypted texture header.
+This is **not** a guarantee that European, Japanese or other game data will
+work at runtime. The original disc image is not modified.
+
 ## 3. First-Run Onboarding & Game Copy Setup
 
 1. Launch **God of War Collection** from your application menu (or run the AppImage).

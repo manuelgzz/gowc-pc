@@ -1325,7 +1325,8 @@ ValidationResult validate_pick(const fs::path& pick) {
 
     for (const auto& loc : cands) {
         ValidationResult res = check_location(loc);
-        if (res.ok && res.title_id == kExpectedTitleId) return res;
+        // Accept any structurally valid God of War Collection copy regardless of regional TITLE_ID.
+        // Keep reporting the detected ID; archive/decryption checks remain unchanged.
         if (res.ok && !first_ok) first_ok = res;
         if (!res.ok && !first_bad) first_bad = res;
         if (!res.ok && !gow_bad && icontains_ascii(res.title, "god of war")) {

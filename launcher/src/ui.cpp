@@ -642,8 +642,8 @@ void LauncherUI::refresh_disc_state() {
             disc_warning_ = disc_validation_->problem;
             disc_warning_is_error_ = true;
         } else if (!disc_validation_->is_expected_region) {
-            disc_warning_ = "Warning: Non-US disc detected (" + disc_validation_->title_id +
-                            "). Expected US disc BCUS98229.";
+            disc_warning_ = "Experimental region (" + disc_validation_->title_id +
+                            "): game files validated, but compatibility is not guaranteed.";
             disc_warning_is_error_ = false;
         }
     }

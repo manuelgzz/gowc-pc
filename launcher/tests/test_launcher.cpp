@@ -331,12 +331,31 @@ void test_game_copy_folder_validation() {
     CHECK(!r_inc.ok);
     CHECK(r_inc.problem.find("gow1.psarc") != std::string::npos);
 
-    // Non-US region warns
+    // Non-US region is accepted when the same required game assets are present.
     fs::path eu_dir = td.path / "BCES00791";
     create_fake_ps3_copy(eu_dir, "BCES00791", true, true);
     auto r_eu = gowc::validate_pick(eu_dir);
     CHECK(r_eu.ok);
     CHECK(!r_eu.is_expected_region);
+    CHECK(r_eu.title_id == "BCES00791");
+
+    // Region cannot override safety validation: encrypted or incomplete EU data is rejected.
+    fs::path eu_encrypted = td.path / "EUEncrypted";
+    create_fake_ps3_copy(eu_encrypted, "BCES00791", false, true);
+    auto r_eu_enc = gowc::validate_pick(eu_encrypted);
+    CHECK(!r_eu_enc.ok);
+
+    fs::path eu_incomplete = td.path / "EUIncomplete";
+    create_fake_ps3_copy(eu_incomplete, "BCES00791", true, false);
+    auto r_eu_inc = gowc::validate_pick(eu_incomplete);
+    CHECK(!r_eu_inc.ok);
+
+    // An unknown ID must not fail solely because it differs from the US ID.
+    fs::path unknown_dir = td.path / "UnknownRegion";
+    create_fake_ps3_copy(unknown_dir, "BCAS12345", true, true);
+    auto r_unknown = gowc::validate_pick(unknown_dir);
+    CHECK(r_unknown.ok);
+    CHECK(r_unknown.title_id == "BCAS12345");
 }
 
 void test_game_copy_iso_validation() {

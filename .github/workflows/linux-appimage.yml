@@ -11,7 +11,7 @@ on:
     paths:
       - 'launcher/**'
       - 'res/**'
-      - 'src/platform/**'
+      - 'src/**'
       - 'tools/linux/**'
       - 'CMakeLists.txt'
       - '.github/workflows/linux-appimage.yml'
@@ -19,7 +19,7 @@ on:
     paths:
       - 'launcher/**'
       - 'res/**'
-      - 'src/platform/**'
+      - 'src/**'
       - 'tools/linux/**'
       - 'CMakeLists.txt'
       - '.github/workflows/linux-appimage.yml'

@@ -236,6 +236,8 @@ Check check(const Location& loc) {
     }
     std::vector<uint8_t> b;
     if (cp.read("PS3_GAME/PARAM.SFO", 1 << 16, b)) parse_sfo(b, c.title_id, c.title);
+    const bool psarc_fallback = !c.title_id.empty() && c.title_id != kTitleId;
+    if (!psarc_fallback) {
     if (!cp.read("PS3_GAME/USRDIR/data/gow_i1080.gtf", 0x30, b)) {
         if (!c.title.empty())
             c.problem = L"It is \"" + widen(c.title) + L"\" (" + widen(c.title_id) +
@@ -252,6 +254,7 @@ Check check(const Location& loc) {
                     L"decrypted with the disc's key.";
         return c;
     }
+    }
     for (const char* d : {"GOW1", "GOW2"}) {
         if (!cp.is_dir(std::string("PS3_GAME/USRDIR/") + d)) {
             c.problem = L"It has no PS3_GAME\\USRDIR\\" + widen(d) + L" folder. Is the copy complete?";
@@ -267,6 +270,14 @@ Check check(const Location& loc) {
                         L"is not complete: copy that file over again from your dump.";
             return c;
         }
+        if (psarc_fallback) {
+            if (!cp.read(std::string("PS3_GAME/USRDIR/") + a, 12, b) ||
+                b.size() < 12 || b[0] != 'P' || b[1] != 'S' || b[2] != 'A' || b[3] != 'R') {
+                c.problem = L"Invalid or encrypted PSARC: " + widen(a);
+                return c;
+            }
+        }
+
     }
     c.ok = true;
     return c;

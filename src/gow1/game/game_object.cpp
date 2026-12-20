@@ -13,6 +13,8 @@
 #include "gow1/game/script_entities.h"
 #include "sdk/libc.h"
 
+#include <initializer_list>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
@@ -342,7 +344,18 @@ void game_load_messages() {
         st.text_owned = 0;
     }
     st.text = nullptr;
-    st.text = static_cast<char*>(engine::find_named("msgs_en.txt")) + 4;
+    // Regional permanent WADs can expose a different message object name.
+    for (const char* name : {"msgs_en.txt", "msgs_uk.txt", "msgs_us.txt", "msgs_e.txt", "msgs_u.txt"}) {
+        if (auto* data = static_cast<char*>(engine::find_named(name))) {
+            st.text = data + 4;
+            std::fprintf(stderr, "[region] Message object: %s\n", name);
+            break;
+        }
+    }
+    if (!st.text) {
+        std::fprintf(stderr, "[region] No English message object found in permanent WAD\n");
+        return;
+    }
     if (!st.msg_index) st.msg_index = static_cast<MsgIndexEntry*>(mem::heap_alloc(mem::heap_current(), 0xa04, 8));
     if (!st.msgs) st.msgs = static_cast<bep<char>*>(mem::heap_alloc(mem::heap_current(), 0x1900, 8));
     const char* delim = "\r\n";
@@ -353,6 +366,11 @@ void game_load_messages() {
             char* end;
             id = s32(std::strtol(tok + 1, &end, 10));
             continue;
+        }
+        if (u32(st.msg_count) >= 0x1900 / sizeof(bep<char>) ||
+            (id && u32(st.msg_index_count) >= 0xa04 / sizeof(MsgIndexEntry) - 1)) {
+            std::fprintf(stderr, "[region] Message table capacity exceeded\n");
+            break;
         }
         if (id) {
             MsgIndexEntry& e = st.msg_index[u32(st.msg_index_count)];

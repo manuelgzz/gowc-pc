@@ -399,7 +399,10 @@ Found find(dearchiver* d, const char* path) {
             return lower.size() >= suffix.size() && lower.compare(lower.size() - suffix.size(), suffix.size(), suffix) == 0;
         };
         if (ends("/r_perm.wad_ps3") || ends("/r_shell.wad_ps3") || ends("/r_perma.wad_ps3") || ends("/r_permu.wad_ps3") || ends("/r_perme.wad_ps3") || ends("/r_shelle.wad_ps3")) {
-            for (char lang : {'e', 'u'}) {
+            const bool american_suffix = ends("/r_perma.wad_ps3");
+            const char* languages = american_suffix ? "eu" : "ue";
+            for (const char* p = languages; *p; ++p) {
+                const char lang = *p;
                 std::string alias = name;
                 const auto pos = alias.size() - std::strlen(".wad_ps3");
                 const char letter = (a.flags & kArchiveIgnoreCase) ? char(std::toupper(u8(lang))) : lang;

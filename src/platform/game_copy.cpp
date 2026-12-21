@@ -1,5 +1,7 @@
 // SuperMedo God of War Collection PC - the player's own copy of the game (platform/game_copy.h).
 #include "platform/game_copy.h"
+#include <cstdlib>
+#include <string_view>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -236,6 +238,7 @@ Check check(const Location& loc) {
     }
     std::vector<uint8_t> b;
     if (cp.read("PS3_GAME/PARAM.SFO", 1 << 16, b)) parse_sfo(b, c.title_id, c.title);
+    c.loc.european = c.title_id == "BCES00791";
     const bool psarc_fallback = !c.title_id.empty() && c.title_id != kTitleId;
     if (!psarc_fallback) {
     if (!cp.read("PS3_GAME/USRDIR/data/gow_i1080.gtf", 0x30, b)) {
@@ -725,6 +728,12 @@ const Location& location() {
         else gowc::log("[disc] no game copy set up%s%s\n", why.empty() ? "" : ": ", utf8(why).c_str());
     });
     return g_loc;
+}
+
+char european_language() {
+    if (!location().european) return 0;
+    const char* lang = std::getenv("GOWC_LANGUAGE");
+    return lang && std::string_view(lang) == "es" ? 'S' : 'U';
 }
 
 bool ensure() {

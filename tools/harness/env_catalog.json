@@ -1435,6 +1435,17 @@
     ]
   },
   {
+    "name": "GOWC_LANGUAGE",
+    "games": ["gow1", "gow2"],
+    "category": "files",
+    "value": "en or es",
+    "description": "Selects English (default) or Spanish interface resources on BCES00791.",
+    "where": ["src/platform/game_copy.cpp"],
+    "read": "live",
+    "related": ["GOWC_DISC"],
+    "notes": "Set before launch. Other editions ignore this option."
+  },
+  {
     "name": "GOWC_LIFTLOG",
     "games": [
       "gow2"

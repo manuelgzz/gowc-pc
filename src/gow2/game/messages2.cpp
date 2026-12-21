@@ -4,6 +4,7 @@
 // of the message started last. The index holds {id, first line} pairs sorted as the file has them, ended by
 // {0, line count}.
 #include <cstdlib>
+#include "gowc/arena.h"
 #include <cstring>
 
 #include "gow1/engine/frame_registry.h"
@@ -72,6 +73,8 @@ void msg_bank_parse2(s32 which, char* text, s32 count, s32 lines) {
             }
         }
         if (line) {
+            if (s32(b->line_count) >= lines || (id && s32(b->count) >= count))
+                fatal("Message bank exceeds MSGS_LINES or MSGS_COUNT");
             if (id != 0) {
                 index_put(b, id);
                 b->count = s32(b->count) + 1;
@@ -83,6 +86,7 @@ void msg_bank_parse2(s32 which, char* text, s32 count, s32 lines) {
         }
         tok = std::strtok(nullptr, delim);
     }
+    if (!s32(b->count)) fatal("Empty MSGS_TXT");
     index_put(b, 0);
 }
 
@@ -96,9 +100,12 @@ void game_messages_init2(u8* game) {
     b[1].count = 0;
     u32 found;
     const s32 count = engine::find_named_s("MSGS_COUNT", &found);
+    if (!found || count <= 0 || count > 65535) fatal("Invalid MSGS_COUNT");
     s32 id = 0x5dc;
     const s32 lines = engine::find_named_s("MSGS_LINES", &found);
+    if (!found || lines <= 0 || lines > 65535) fatal("Invalid MSGS_LINES");
     auto* txt = static_cast<char*>(engine::find_named("MSGS_TXT"));
+    if (!txt) fatal("Missing MSGS_TXT");
     msg_bank_parse2(1, txt + 4, count, lines);
     while (true) {
         const bool last = id == 0x63f;

@@ -1,0 +1,34 @@
+{
+  "name": "gow1 BCES00791",
+  "game": "gow1",
+  "steps": [
+    {
+      "until": {
+        "cmd": "game_state",
+        "expect": {
+          "flow_state_name": "menu"
+        }
+      },
+      "timeout_ms": 45000,
+      "every_ms": 250
+    },
+    {
+      "cmd": "level_load",
+      "args": {
+        "name": "athn01b"
+      }
+    },
+    {
+      "until": {
+        "cmd": "game_state",
+        "expect": {
+          "level": "athn01b",
+          "playable": true,
+          "controls_locked": false
+        }
+      },
+      "timeout_ms": 45000,
+      "every_ms": 250
+    }
+  ]
+}

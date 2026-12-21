@@ -1,6 +1,7 @@
 // SuperMedo God of War Collection PC - decompiled GOW1: the game object's construction (0x2ff4c): the named
 // interface variables (a hash table of 0xbf slots over 170 words of the object), the message text, the
 // progress counts and the options' change handlers.
+#include "platform/game_copy.h"
 #include "gow1/platform/media.h"
 #include "gow1/game/actor.h"
 #include "gow1/game/game_object.h"
@@ -91,6 +92,18 @@ void game_bonus_scroll(Game* g, s32 how);
 void save_status_select(s32 card);   // effects_misc.cpp
 void game_flow_menu_back();          // game_flow.cpp
 char g_bonus_movie_name[8] = "BonusXX";   // @gow1 00505030 the bonus movie a pick starts (XX: its number)
+
+// PC feature: BCES00791 names the Flash instances after their localized models.
+// Keep the original movie layout because US clip indices differ.
+static const char* localized_movie(const char* name) {
+    if (!name) return nullptr;
+    const char lang = game_copy::european_language();
+    if (!lang) return name;
+    if (!std::strcmp(name, "Shell")) return lang == 'S' ? "ShellS" : "ShellU";
+    if (!std::strcmp(name, "HUD")) return lang == 'S' ? "HUDS" : "HUDU";
+    return name;
+}
+
 s32 game_src_command(Game* g, const char* cmd, const char* arg, s32 id);
 s32 game_src_result(Game* g, s32 id);
 void game_destruct(Game* g);
@@ -1001,6 +1014,7 @@ void game_sounds_clear(Game* g) {
 // @gow1 0002edf0  the level movie playing on the instance `name` (null: the first one) stopped; the pickup button
 // forgotten and, with a name, looked up again in the movies left
 void game_level_movie_stop(Game* g, const char* name) {
+    name = localized_movie(name);
     for (auto& f : g->prompts) {
         if (!f) continue;
         if (name && sdk::stricmp(name, engine::flash_inst_model_name(f.get())) != 0) continue;
@@ -1038,6 +1052,7 @@ u32 game_button_first_target(Game*, const u8* button) {
 // @gow1 0002f428  the movie on the instance `name`: its four memory card image buttons kept (0x14ac..0x14b8)
 // and the first one's target (0x14a8)
 void game_memory_card_buttons_find(Game* g, const char* name) {
+    name = localized_movie(name);
     for (auto& f : g->prompts) {
         if (!f || sdk::stricmp(name, engine::flash_inst_model_name(f.get())) != 0) continue;
         engine::FlashPlayer* p = f->player.get();
@@ -1054,6 +1069,7 @@ void game_memory_card_buttons_find(Game* g, const char* name) {
 // instance named like the level, or all three are taken, "FLP_<level>" is started on it with the game object
 // as its "PS2_" variable source; its level loses the new bit. 0: started
 u32 game_level_movie_start(Game* g, const char* level) {
+    level = localized_movie(level);
     for (auto& f : g->prompts) {
         if (f && sdk::stricmp(level, engine::flash_inst_model_name(f.get())) == 0) return 1;
     }

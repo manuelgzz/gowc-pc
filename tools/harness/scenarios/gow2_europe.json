@@ -1,0 +1,34 @@
+{
+  "name": "gow2 BCES00791",
+  "game": "gow2",
+  "steps": [
+    {
+      "until": {
+        "cmd": "game_state",
+        "expect": {
+          "flow_state_name": "menu"
+        }
+      },
+      "timeout_ms": 45000,
+      "every_ms": 250
+    },
+    {
+      "cmd": "level_load",
+      "args": {
+        "name": "rhod10"
+      }
+    },
+    {
+      "until": {
+        "cmd": "game_state",
+        "expect": {
+          "level": "rhod10",
+          "playable": true,
+          "controls_locked": false
+        }
+      },
+      "timeout_ms": 45000,
+      "every_ms": 250
+    }
+  ]
+}

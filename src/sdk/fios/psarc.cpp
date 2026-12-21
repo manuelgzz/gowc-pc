@@ -12,6 +12,7 @@
 // entries {md5[16], u32 first block, u40 size, u40 offset}, then one compressed size per block (u16 for
 // 64 KB blocks; 0 = a full block). A block whose compressed size equals its size is stored; otherwise it
 // is a zlib stream, inflated as raw deflate after its 2-byte header (what the game's decompressor did).
+#include "platform/game_copy.h"
 #include <zlib.h>
 
 #include <algorithm>
@@ -391,30 +392,13 @@ Found find(dearchiver* d, const char* path) {
         md5(name.data(), u32(name.size()), h);
         auto f = a.by_md5.find(std::string(reinterpret_cast<const char*>(h), 16));
         if (f != a.by_md5.end() && f->second != 0) return {&a, f->second, false};
-        // European archives use language-suffixed permanent WADs.
-        // Preserve exact matches above, and only try aliases present in this archive.
-        std::string lower = name;
-        for (char& c : lower) c = char(std::tolower(u8(c)));
-        const auto ends = [&](const std::string& suffix) {
-            return lower.size() >= suffix.size() && lower.compare(lower.size() - suffix.size(), suffix.size(), suffix) == 0;
-        };
-        if (ends("/r_perm.wad_ps3") || ends("/r_shell.wad_ps3") || ends("/r_perma.wad_ps3") || ends("/r_permu.wad_ps3") || ends("/r_perme.wad_ps3") || ends("/r_shelle.wad_ps3")) {
-            const bool american_suffix = ends("/r_perma.wad_ps3");
-            const char* languages = american_suffix ? "eu" : "ue";
-            for (const char* p = languages; *p; ++p) {
-                const char lang = *p;
-                std::string alias = name;
-                const auto pos = alias.size() - std::strlen(".wad_ps3");
-                const char letter = (a.flags & kArchiveIgnoreCase) ? char(std::toupper(u8(lang))) : lang;
-                if (ends("/r_perma.wad_ps3") || ends("/r_permu.wad_ps3") || ends("/r_perme.wad_ps3") || ends("/r_shelle.wad_ps3"))
-                    alias[pos - 1] = letter;
-                else alias.insert(pos, 1, letter);
-                md5(alias.data(), u32(alias.size()), h);
+        // PC feature: GOW I uses unsuffixed logical names even on BCES00791.
+        if (name == "/wad/r_perm.wad_ps3" || name == "/wad/r_shell.wad_ps3") {
+            if (const char lang = game_copy::european_language()) {
+                name.insert(name.find('.'), 1, char(std::tolower(lang)));
+                md5(name.data(), u32(name.size()), h);
                 auto match = a.by_md5.find(std::string(reinterpret_cast<const char*>(h), 16));
-                if (match != a.by_md5.end() && match->second != 0) {
-                    debug_print("fios: regional WAD alias %s -> %s\n", name.c_str(), alias.c_str());
-                    return {&a, match->second, false};
-                }
+                if (match != a.by_md5.end() && match->second) return {&a, match->second, false};
             }
         }
     }

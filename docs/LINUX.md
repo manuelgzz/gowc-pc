@@ -4,9 +4,23 @@ This guide covers running **God of War Collection PC** on Linux desktops and the
 
 > **Requirements:** x86_64 Linux with `glibc 2.35+` (Ubuntu 22.04+, SteamOS 3+, Fedora 36+, Arch, Debian 12+, or newer) and a Vulkan 1.3-capable GPU (for Native Linux Vulkan or Proton/VKD3D-Proton).
 
-> **Legal notice:** No PlayStation 3 disc files or extracted game data are included in this repository or in the AppImage. You must supply your own legally obtained PS3 **God of War Collection** dump (US disc `BCUS98229`): either a folder containing `PS3_GAME` or a decrypted `.iso` image.
+> **Legal notice:** No PlayStation 3 disc files or extracted game data are included in this repository or in the AppImage. You must supply your own legally obtained PS3 **God of War Collection** dump (`BCUS98229` or experimental `BCES00791`): either a folder containing `PS3_GAME` or a decrypted `.iso` image.
 
 ---
+
+## European disc on the linux-multiregion branch
+
+BCES00791 uses English interface resources by default. Launch with
+`GOWC_LANGUAGE=es ./GoWC-BCES00791-x86_64.AppImage --native` for Spanish.
+In Steam use `GOWC_LANGUAGE=es %command%`. Restart the game after changing languages.
+When replacing another build with the same version, run the new AppImage with
+`--sync --force` first. The local native build contains both Linux games.
+
+To check an isolated running harness instance at boot, run
+`tools/harness/gowc-harness run tools/harness/scenarios/gow1_europe.json`
+or use `gow2_europe.json` for the second game. Each scenario waits for the menu
+and loads a level directly. Verify menu text separately. These checks do not
+cover voice tracks, save round trips or complete campaigns.
 
 ## 1. Quick Start (Recommended: Gear Lever)
 

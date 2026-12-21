@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "controls.hpp"
 #include "embedded_assets.hpp"
 #include "game_copy.hpp"
@@ -338,6 +339,17 @@ void test_game_copy_folder_validation() {
     CHECK(r_eu.ok);
     CHECK(!r_eu.is_expected_region);
     CHECK(r_eu.title_id == "BCES00791");
+
+#ifndef _WIN32
+    fs::remove(eu_dir / "PS3_GAME/USRDIR/data/gow_i1080.gtf");
+    CHECK(!gowc::validate_pick(eu_dir).ok);
+    std::vector<uint8_t> header(32);
+    std::copy_n("PSAR", 4, header.begin());
+    write_bytes(eu_dir / "PS3_GAME/USRDIR/GOW1/exec/gow1.psarc", header);
+    CHECK(!gowc::validate_pick(eu_dir).ok);
+    write_bytes(eu_dir / "PS3_GAME/USRDIR/GOW2/exec/gow2.psarc", header);
+    CHECK(gowc::validate_pick(eu_dir).ok);
+#endif
 
     // Region cannot override safety validation: encrypted or incomplete EU data is rejected.
     fs::path eu_encrypted = td.path / "EUEncrypted";

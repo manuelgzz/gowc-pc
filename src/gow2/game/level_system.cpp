@@ -4,6 +4,9 @@
 // screens are taken (src/gow2/boot/legal_screens.cpp) and drawn between the pumps of the permanent level
 // "R_Perm<language letter>"; then the legal level is dropped, the permanent level activated, the global object
 // "GBL_Global" read (its fog colours, sound globals, heaps), and the permanent level's wad lists applied.
+#include "platform/game_copy.h"
+#include "gowc/arena.h"
+#include "gow1/engine/frame_registry.h"
 #include "engine/platform/movie.h"
 #include <cstdio>
 #include <cstdlib>
@@ -73,12 +76,15 @@ LevelSystem2& level_system2() { return L(); }
 
 // @gow2 00044330  the language's letter ("AFGIJKRSU"; -1: the current language)
 char language_letter(s32 lang) {
+    // PC feature: page names and shell WAD must share the localization suffix.
+    if (lang < 0 && game_copy::location().european) return game_copy::european_language();
     if (lang < 0) lang = L().language;
     return "AFGIJKRSU"[lang];
 }
 
 // @gow2 000402fc  "R_PermX" with the current language's letter
 const char* perm_level_name() {
+    if (game_copy::location().european) return "R_PermE";
     g_00543448[0x46] = u8(language_letter(-1));
     return reinterpret_cast<const char*>(g_00543448 + 0x40);
 }
@@ -272,8 +278,11 @@ void level_system_init2() {
     // the legal screens' level, loaded at once into the Levels heap
     engine::LevelLoader2& ld = engine::level_loader2();
     ld.heap = g.levels_heap.get();
-    engine::level_file_start2("R_LglScA", 0x10000210);
-    engine::ObjClass* legal = ld.last_level.get();
+    engine::ObjClass* legal = nullptr;
+    if (!game_copy::location().european) {
+        engine::level_file_start2("R_LglScA", 0x10000210);
+        legal = ld.last_level.get();
+    }
     if (legal) {
         engine::ObjClass* w = engine::world_class();
         if (!w || !w->vt) {
@@ -283,7 +292,6 @@ void level_system_init2() {
         w->vt->slot_44(w);
         boot::legal_screens_take(reinterpret_cast<u8*>(legal));
     }
-    else std::fprintf(stderr, "[region] Optional legal level R_LglScA unavailable\n");
     ld.heap = mem::g_root_heap.get();
 
     // the permanent level, the legal screens shown while it loads
@@ -299,18 +307,17 @@ void level_system_init2() {
     level_materials_ready();
 
     // European discs store message banks in a separate localization level.
-    if (!engine::find_named2("MSGS_TXT", nullptr)) {
-        engine::level_file_start2("R_PlocU", media::kFileWad);
+    if (const char lang = game_copy::european_language()) {
+        const char* bank = lang == 'S' ? "R_PlocS" : "R_PlocU";
+        engine::level_file_start2(bank, media::kFileWad);
         while (engine::level_file_pump2()) {
             engine::sound_banks_service2();
         }
         if (auto* localization = ld.last_level.get(); localization && localization != g.perm.get()) {
             level_activate(localization);
             level_materials_ready();
-            std::fprintf(stderr, "[region] Loaded European English localization R_PlocU\n");
-        } else {
-            std::fprintf(stderr, "[region] European localization R_PlocU unavailable\n");
         }
+        if (!engine::find_named("MSGS_TXT")) fatal("Missing MSGS_TXT in %s", bank);
     }
 
     // the global object

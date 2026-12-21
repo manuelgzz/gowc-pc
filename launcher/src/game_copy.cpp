@@ -403,6 +403,21 @@ ValidationResult check_folder_posix(const GameCopyLocation& loc) {
                                           dummy_heap, ptr, len);
             }
         }
+        // PC feature: BCES00791 can omit the US selector texture.
+        if (!got_gtf && res.title_id == "BCES00791") {
+            for (const char* archive : {"USRDIR/GOW1/exec/gow1.psarc", "USRDIR/GOW2/exec/gow2.psarc"}) {
+                std::string path;
+                if ((!resolve_rel_posix(ps3_dir, archive, false, path) &&
+                     !resolve_rel_posix(ps3_dir, std::string(archive) + ".66600", false, path)) ||
+                    !read_path_small(path.c_str(), gtf_buf, sizeof(gtf_buf), 32, dummy_heap, ptr, len) ||
+                    len < 32 || std::memcmp(ptr, "PSAR", 4) != 0) {
+                    res.problem = std::string("Missing or invalid archive ") + archive;
+                    return res;
+                }
+            }
+            res.ok = true;
+            return res;
+        }
         if (!got_gtf) {
             res.ok = false;
             if (!res.title.empty()) {

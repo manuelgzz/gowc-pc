@@ -14,10 +14,14 @@
 
 namespace gowc::game_copy {
 
+// PC feature: BCES00791 uses localized WAD and Flash resource suffixes.
+char european_language();  // zero on other editions
+
 struct Location {
     std::filesystem::path root;   // the folder holding PS3_GAME, or the .iso; empty: none
     bool iso = false;
     bool flat = false;            // root holds PS3_GAME's contents itself (USRDIR, PARAM.SFO)
+    bool european = false;
 };
 
 // The copy in use, found without asking (root empty when none is set up).

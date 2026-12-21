@@ -69,6 +69,7 @@ std::filesystem::path parse_disc_path_from_ini(const std::string& raw, const std
 struct LauncherPrefs {
     bool native_migration_prompted = false;
     std::string preferred_runtime;  // "", "native", "proton", or compat_tool_id
+    std::string language;  // empty inherits GOWC_LANGUAGE
 };
 
 bool has_windows_binaries(const std::filesystem::path& game_dir);

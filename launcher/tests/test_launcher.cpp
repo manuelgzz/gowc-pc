@@ -1238,6 +1238,7 @@ void test_native_migration_prompt_and_prefs() {
 
     auto prefs0 = gowc::load_launcher_prefs(p.config_dir);
     CHECK(!prefs0.native_migration_prompted);
+    CHECK(prefs0.language.empty());
     CHECK(prefs0.preferred_runtime.empty());
     CHECK(!gowc::should_prompt_native_migration(p, prefs0));
 
@@ -1246,10 +1247,11 @@ void test_native_migration_prompt_and_prefs() {
     CHECK(gowc::should_prompt_native_migration(p, prefs0));
 
     // 3. After user answers (Yes -> native, or No -> proton), prefs round-trip and prompt never repeats
-    gowc::LauncherPrefs chosen_native{true, "native"};
+    gowc::LauncherPrefs chosen_native{true, "native", "es"};
     CHECK(gowc::save_launcher_prefs(p.config_dir, chosen_native));
     auto loaded_native = gowc::load_launcher_prefs(p.config_dir);
     CHECK(loaded_native.native_migration_prompted);
+    CHECK(loaded_native.language == "es");
     CHECK(loaded_native.preferred_runtime == "native");
     CHECK(!gowc::should_prompt_native_migration(p, loaded_native));
 

@@ -441,8 +441,11 @@ bool LauncherUI::init_sdl_video() {
 #endif
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "0");
     SDL_SetHint(SDL_HINT_VIDEO_X11_NET_WM_BYPASS_COMPOSITOR, "0");
-    // Render directly into the X11/Wayland/GDI window framebuffer without probing OpenGL/GLX/Mesa/D3D.
+    // PC feature: Wayland with sdl2-compat needs SDL's texture-backed window
+    // surface. Let SDL choose its backend on Linux, including under Gamescope.
+#ifdef _WIN32
     SDL_SetHint(SDL_HINT_FRAMEBUFFER_ACCELERATION, "0");
+#endif
     SDL_SetHint(SDL_HINT_VIDEO_ALLOW_SCREENSAVER, "1");
 
     // Initialize ONLY video (+ implicit events). GameController is deferred until after first frame!
@@ -974,6 +977,7 @@ void LauncherUI::set_screen(Screen s) {
 std::vector<std::string> LauncherUI::focusable_rows() const {
     if (screen_ == Screen::Main) {
         std::vector<std::string> rows = {"play_gow1", "play_gow2", "play_gamesel", "open_options"};
+        if (disc_validation_ && disc_validation_->title_id == "BCES00791") rows.push_back("language");
         if (!available_update_version_.empty()) rows.push_back("update_now");
         return rows;
     }
@@ -1142,6 +1146,7 @@ void LauncherUI::handle_nav(const std::string& action, const std::string& mode) 
             else if (focus_id_ == "play_gow2") try_launch("gow2");
             else if (focus_id_ == "play_gamesel") try_launch("gamesel");
             else if (focus_id_ == "open_options") set_screen(Screen::Options);
+            else if (focus_id_ == "language") toggle_language();
             else if (focus_id_ == "update_now") on_install_update();
         } else if (screen_ == Screen::Onboarding) {
             if (focus_id_ == "onb_choose_folder") on_choose_folder();
@@ -1229,7 +1234,7 @@ void LauncherUI::on_launch(const std::string& target) {
     }
     fs::path exe_path = paths_.game_dir / exe_name;
     SpawnedProcess proc = spawn_exe(exe_path, chosen, paths_.prefix_dir,
-                                    configured_disc_, paths_.cache_dir / "last-launch.log");
+                                    configured_disc_, paths_.cache_dir / "last-launch.log", prefs_.language);
     if (!proc.valid()) {
         status_whisper_ = "Could not start " + game_title + ".";
         status_is_error_ = true;
@@ -1775,6 +1780,21 @@ float LauncherUI::draw_header(CanvasView dst, const LayoutMetrics& L) {
     return rule_y;
 }
 
+static bool spanish_selected(const LauncherPrefs& prefs) {
+    const char* env = std::getenv("GOWC_LANGUAGE");
+    return prefs.language.empty() ? env && std::string_view(env) == "es" : prefs.language == "es";
+}
+
+void LauncherUI::toggle_language() {
+    if (game_is_running()) return;
+    LauncherPrefs next = prefs_;
+    next.language = spanish_selected(prefs_) ? "en" : "es";
+    status_is_error_ = !save_launcher_prefs(paths_.config_dir, next);
+    if (!status_is_error_) prefs_ = next;
+    status_whisper_ = status_is_error_ ? "Could not save language." : "";
+    dirty_ = true;
+}
+
 void LauncherUI::paint_main_menu(CanvasView dst, const LayoutMetrics& L) {
     const float s = L.s;
     const float cursor_x = L.frame_x + 44.0f * s;
@@ -1814,8 +1834,15 @@ void LauncherUI::paint_main_menu(CanvasView dst, const LayoutMetrics& L) {
         {"play_gamesel", "Collection Menu", "Bonus Content & Credits", 276.0f * s, 22.5f * s, launch_ok, nullptr, [activate_game]() { activate_game("gamesel"); }},
         {"open_options", "Options", "", 348.0f * s, 22.5f * s, !running_game, nullptr, [this, running_game]() { if (!running_game) set_screen(Screen::Options); }},
     };
+    const bool european = disc_validation_ && disc_validation_->title_id == "BCES00791";
+    if (european) {
+        const bool es = spanish_selected(prefs_);
+        items.push_back({"language", es ? "Idioma: Español" : "Language: English",
+                         es ? "Textos y voces" : "Text and voices", 390.0f * s, 21.0f * s,
+                         !running_game, nullptr, [this]() { toggle_language(); }});
+    }
     if (!available_update_version_.empty()) {
-        items.push_back({"update_now", "Update to v" + available_update_version_, "", 398.0f * s, 19.5f * s,
+        items.push_back({"update_now", "Update to v" + available_update_version_, "", (european ? 450.0f : 398.0f) * s, 19.5f * s,
                          !running_game, nullptr, [this, running_game]() { if (!running_game) on_install_update(); }});
     }
 
@@ -1865,7 +1892,8 @@ void LauncherUI::paint_main_menu(CanvasView dst, const LayoutMetrics& L) {
     }
 
     // Polished animated launch / running status panel or status whisper zone
-    float whisper_y = available_update_version_.empty() ? (426.0f * s) : (448.0f * s);
+    const float whisper_y = (european ? (available_update_version_.empty() ? 454.0f : 492.0f)
+                                      : (available_update_version_.empty() ? 426.0f : 448.0f)) * s;
     const float bar_right = std::min(L.frame_r - 48.0f * s, menu_x + 420.0f * s);
     if (running_game) {
         const uint64_t elapsed_ms = SDL_GetTicks64() - active_game_started_ms_;
@@ -2847,9 +2875,8 @@ int LauncherUI::run() {
 
     // Present the very first 960x600 frame IMMEDIATELY before gamepad init or Proton/Steam scans!
     bool ok = render_frame(opts_.screenshot_path);
-    if (opts_.screenshot_path && !ok) {
-        std::string p = opts_.screenshot_path->string();
-        std::fprintf(stderr, "Failed to save screenshot to %s\n", p.c_str());
+    if (!ok) {
+        std::fprintf(stderr, "Failed to render initial launcher frame: %s\n", SDL_GetError());
         return 1;
     }
 
@@ -3253,8 +3280,9 @@ int LauncherUI::run() {
                 dirty_ = true;
             }
         }
-        if (dirty_ && running_) {
-            render_frame();
+        if (dirty_ && running_ && !render_frame()) {
+            std::fprintf(stderr, "Failed to redraw launcher: %s\n", SDL_GetError());
+            return 1;
         }
     }
 

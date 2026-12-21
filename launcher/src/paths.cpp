@@ -722,6 +722,8 @@ LauncherPrefs load_launcher_prefs(const fs::path& config_dir) {
             prefs.native_migration_prompted = (v == "1" || iequals_ascii(v, "true") || iequals_ascii(v, "yes"));
         } else if (iequals_ascii(k, "preferred_runtime")) {
             prefs.preferred_runtime = std::string(v);
+        } else if (iequals_ascii(k, "language") && (v == "es" || v == "en")) {
+            prefs.language = std::string(v);
         }
     }
     return prefs;
@@ -733,6 +735,7 @@ bool save_launcher_prefs(const fs::path& config_dir, const LauncherPrefs& prefs)
     out += "; God of War Collection Launcher preferences\n";
     out += "native_migration_prompted=";
     out += prefs.native_migration_prompted ? "1\n" : "0\n";
+    if (prefs.language == "es" || prefs.language == "en") out += "language=" + prefs.language + "\n";
     if (!prefs.preferred_runtime.empty()) {
         out += "preferred_runtime=";
         out += prefs.preferred_runtime;

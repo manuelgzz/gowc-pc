@@ -331,7 +331,7 @@ int main(int argc, char* argv[]) {
             }
             auto runner = gowc::make_native_linux_runner(paths.game_dir);
             std::printf("Launching %s with %s...\n", target.c_str(), runner.name.c_str());
-            return gowc::launch_exe(bin, runner, paths.prefix_dir, true, disc, paths.cache_dir / "last-launch.log");
+            return gowc::launch_exe(bin, runner, paths.prefix_dir, true, disc, paths.cache_dir / "last-launch.log", prefs.language);
         }
 
         std::string exe_name = (target == "gow1") ? "gow1.exe"

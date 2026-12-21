@@ -10,9 +10,13 @@ This guide covers running **God of War Collection PC** on Linux desktops and the
 
 ## European disc on the linux-multiregion branch
 
-BCES00791 uses English interface resources by default. Launch with
-`GOWC_LANGUAGE=es ./GoWC-BCES00791-x86_64.AppImage --native` for Spanish.
-In Steam use `GOWC_LANGUAGE=es %command%`. Restart the game after changing languages.
+For BCES00791, select **Language** on the main menu and press Confirm or
+click to switch between English and Spanish. The launcher saves this choice
+in `launcher.ini` and applies it to text and voices on the next native launch
+of either game. Until you make a choice, `GOWC_LANGUAGE=es` selects Spanish
+and the default is English. Direct game launches still use the environment.
+Audio without a localized track uses the original track.
+
 When replacing another build with the same version, run the new AppImage with
 `--sync --force` first. The local native build contains both Linux games.
 

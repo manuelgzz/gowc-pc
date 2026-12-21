@@ -389,6 +389,31 @@ Found find(dearchiver* d, const char* path) {
         std::string name;
         if (!member_name(a, path, name) || name.empty() || name == "/") continue;
         u8 h[16];
+        // PC feature: BCES00791 stores Spanish dialogue as VA4 (mono) and
+        // VP4 (interleaved). Music and effects often have only the base track.
+        const bool movie = name.starts_with("/_movies/");
+        const bool wav = movie && name.ends_with(".wav");
+        if ((movie || name.starts_with("/wad/_sound/dvd_streams/")) &&
+            (wav || name.ends_with(".vag") || name.ends_with(".vpk")) &&
+            game_copy::location().european) {
+            auto track = [&](const char* ext) -> u32 {
+                std::string candidate = name.substr(0, name.size() - 4) + ext;
+                md5(candidate.data(), u32(candidate.size()), h);
+                auto entry = a.by_md5.find(std::string(reinterpret_cast<const char*>(h), 16));
+                if (entry == a.by_md5.end()) return 0;
+                debug_print("fios: audio %s -> %s\n", name.c_str(), candidate.c_str());
+                return entry->second;
+            };
+            if (game_copy::european_language() == 'S') {
+                if (u32 i = track(name.ends_with(".vag") ? ".va4" : ".vp4"))
+                    return {&a, i, false};
+            }
+            // GOW I requests WAV even for movies supplied only in VPK format.
+            if (wav) {
+                if (u32 i = track(".wav")) return {&a, i, false};
+                if (u32 i = track(".vpk")) return {&a, i, false};
+            }
+        }
         md5(name.data(), u32(name.size()), h);
         auto f = a.by_md5.find(std::string(reinterpret_cast<const char*>(h), 16));
         if (f != a.by_md5.end() && f->second != 0) return {&a, f->second, false};

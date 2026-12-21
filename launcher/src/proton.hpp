@@ -108,7 +108,8 @@ SpawnedProcess spawn_exe(
     const ProtonRunner& runner,
     const std::filesystem::path& prefix_dir,
     const std::optional<std::filesystem::path>& disc_path = std::nullopt,
-    const std::optional<std::filesystem::path>& log_path = std::nullopt);
+    const std::optional<std::filesystem::path>& log_path = std::nullopt,
+    const std::string& language = {});
 
 // Non-blocking check whether a spawned process has exited. Returns true if exited (and fills exit_code).
 bool poll_process(SpawnedProcess& proc, int* exit_code = nullptr);
@@ -123,7 +124,8 @@ int launch_exe(
     const std::filesystem::path& prefix_dir,
     bool wait = false,
     const std::optional<std::filesystem::path>& disc_path = std::nullopt,
-    const std::optional<std::filesystem::path>& log_path = std::nullopt);
+    const std::optional<std::filesystem::path>& log_path = std::nullopt,
+    const std::string& language = {});
 
 bool open_folder_in_file_manager(const std::filesystem::path& dir);
 bool open_protonplus(const ProtonPlusInfo& info);

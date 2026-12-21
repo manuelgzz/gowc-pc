@@ -1304,7 +1304,7 @@ static int launch_exe_impl(
     bool wait,
     const std::optional<fs::path>& disc_path,
     const std::optional<fs::path>& log_path,
-    SpawnedProcess* out_proc) {
+    SpawnedProcess* out_proc, const std::string& language) {
 #ifdef _WIN32
     (void)runner;
     (void)prefix_dir;
@@ -1343,6 +1343,7 @@ static int launch_exe_impl(
     auto umu = is_native ? std::optional<fs::path>(std::nullopt)
                          : ((runner.kind == "umu") ? std::optional<fs::path>(runner.path) : detect_umu_run());
     LaunchCommand lc = build_launch_command(exe_path, runner, prefix_dir, std::nullopt, umu, disc_path);
+    if (is_native && !language.empty()) lc.env["GOWC_LANGUAGE"] = language;
     if (lc.argv.empty()) return -1;
 
     std::vector<char*> argv_ptrs;
@@ -1371,9 +1372,9 @@ SpawnedProcess spawn_exe(
     const ProtonRunner& runner,
     const fs::path& prefix_dir,
     const std::optional<fs::path>& disc_path,
-    const std::optional<fs::path>& log_path) {
+    const std::optional<fs::path>& log_path, const std::string& language) {
     SpawnedProcess proc{};
-    if (launch_exe_impl(exe_path, runner, prefix_dir, false, disc_path, log_path, &proc) != 0) {
+    if (launch_exe_impl(exe_path, runner, prefix_dir, false, disc_path, log_path, &proc, language) != 0) {
         return SpawnedProcess{};
     }
     return proc;
@@ -1427,8 +1428,8 @@ int launch_exe(
     const fs::path& prefix_dir,
     bool wait,
     const std::optional<fs::path>& disc_path,
-    const std::optional<fs::path>& log_path) {
-    return launch_exe_impl(exe_path, runner, prefix_dir, wait, disc_path, log_path, nullptr);
+    const std::optional<fs::path>& log_path, const std::string& language) {
+    return launch_exe_impl(exe_path, runner, prefix_dir, wait, disc_path, log_path, nullptr, language);
 }
 
 bool open_folder_in_file_manager(const fs::path& dir) {

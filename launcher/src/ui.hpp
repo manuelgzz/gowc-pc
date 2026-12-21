@@ -220,6 +220,7 @@ private:
 
     // Launcher state
     LauncherPrefs prefs_;
+    void toggle_language();
     bool has_binaries_ = false;
     bool has_native_binaries_ = false;
     std::optional<std::filesystem::path> configured_disc_;

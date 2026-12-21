@@ -1439,7 +1439,7 @@
     "games": ["gow1", "gow2"],
     "category": "files",
     "value": "en or es",
-    "description": "Selects English (default) or Spanish interface resources on BCES00791.",
+    "description": "Selects English (default) or Spanish text and voice resources on BCES00791.",
     "where": ["src/platform/game_copy.cpp"],
     "read": "live",
     "related": ["GOWC_DISC"],

@@ -345,7 +345,7 @@ void game_load_messages() {
     }
     st.text = nullptr;
     // Regional permanent WADs can expose a different message object name.
-    for (const char* name : {"msgs_en.txt", "msgs_uk.txt", "msgs_us.txt", "msgs_e.txt", "msgs_u.txt"}) {
+    for (const char* name : {"msgs_en.txt", "msgsU.txt", "msgsS.txt", "msgs_uk.txt", "msgs_us.txt", "msgs_e.txt", "msgs_u.txt"}) {
         if (auto* data = static_cast<char*>(engine::find_named(name))) {
             st.text = data + 4;
             std::fprintf(stderr, "[region] Message object: %s\n", name);

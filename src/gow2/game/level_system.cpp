@@ -298,6 +298,21 @@ void level_system_init2() {
     level_activate(g.perm.get());
     level_materials_ready();
 
+    // European discs store message banks in a separate localization level.
+    if (!engine::find_named2("MSGS_TXT", nullptr)) {
+        engine::level_file_start2("R_PlocU", media::kFileWad);
+        while (engine::level_file_pump2()) {
+            engine::sound_banks_service2();
+        }
+        if (auto* localization = ld.last_level.get(); localization && localization != g.perm.get()) {
+            level_activate(localization);
+            level_materials_ready();
+            std::fprintf(stderr, "[region] Loaded European English localization R_PlocU\n");
+        } else {
+            std::fprintf(stderr, "[region] European localization R_PlocU unavailable\n");
+        }
+    }
+
     // the global object
     auto* glob = static_cast<u8*>(engine::find_named2("GBL_Global", nullptr));
     if (!glob) { std::fprintf(stderr, "[region] Required GBL_Global missing\n"); std::exit(1); }
